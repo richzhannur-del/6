@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>«IT-OLIMPIADA» интерактивті платформа</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Nunito:wght@400;600;700&display=swap');
+        
+        :root {
+            --primary: #4F46E5;
+            --secondary: #EC4899;
+            --accent: #10B981;
+            --bg-gradient: linear-gradient(135deg, #EEF2FF 0%, #E0E7FF 100%);
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            color: #1F2937;
+            margin: 0;
+        }
+
+        h1, h2, h3 { font-family: 'Montserrat', sans-serif; }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            box-shadow: 0 10px 25px rgba(79, 70, 229, 0.1);
+            border: 2px solid #FFFFFF;
+        }
+
+        .btn-gradient {
+            background: linear-gradient(90deg, #6366F1, #8B5CF6);
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .btn-gradient:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(99, 102, 241, 0.4);
+        }
+
+        .code-input {
+            font-family: 'Courier New', Courier, monospace;
+            background: #F3F4F6;
+            border: 2px solid #DDD;
+            color: #2D3748;
+        }
+
+        .correct-bg { background-color: #D1FAE5; border-color: #10B981; }
+        
+        .grid-problem {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 12px;
+        }
+
+        .problem-cell {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            background: #E0E7FF;
+            color: #4F46E5;
+        }
+
+        .problem-cell.active { background: #4F46E5; color: white; }
+        .problem-cell.solved { background: #10B981; color: white; }
+
+        /* Flowchart styling */
+        .flow-node {
+            fill: white;
+            stroke-width: 2.5;
+            transition: all 0.3s;
+        }
+        .flow-text {
+            font-size: 14px;
+            font-weight: 600;
+            fill: #374151;
+            text-anchor: middle;
+            font-family: 'Nunito', sans-serif;
+        }
+        .flow-arrow {
+            fill: #6366F1;
+        }
+        .flow-line {
+            stroke: #6366F1;
+            stroke-width: 2.5;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="max-w-5xl mx-auto px-4 py-8">
+        
+        <!-- Welcome Screen -->
+        <div id="welcomeScreen" class="glass-card p-10 text-center space-y-6">
+            <div class="inline-block p-4 bg-indigo-100 rounded-full mb-4">
+                <i class="fas fa-rocket text-5xl text-indigo-600"></i>
+            </div>
+            <h1 class="text-4xl font-bold text-indigo-800">«IT-OLIMPIADA» интерактивті платформа</h1>
+            <p class="text-gray-600 text-lg">Оқушының интеллектуалды платформасы. Авторы: Омарбекова С.К.</p>
+            <div class="max-w-md mx-auto">
+                <input type="text" id="userName" placeholder="Аты-жөніңізді енгізіңіз" 
+                       class="w-full px-6 py-4 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 outline-none text-lg text-center shadow-sm">
+                <button onclick="startApp()" class="w-full mt-6 py-4 rounded-xl btn-gradient text-xl font-bold">Бастау</button>
+            </div>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div id="mainDashboard" class="hidden space-y-6">
+            <header class="glass-card p-6 flex justify-between items-center border-b-4 border-indigo-200">
+                <div>
+                    <h2 id="displayUserName" class="text-2xl font-bold text-indigo-800">Оқушы: </h2>
+                    <p class="text-indigo-500 font-semibold">Жалпы ұпай: <span id="userScore" class="bg-indigo-600 text-white px-3 py-1 rounded-full">0</span></p>
+                </div>
+                <nav class="flex space-x-3">
+                    <button onclick="showSection('theory')" class="flex items-center px-5 py-2.5 bg-gradient-to-r from-blue-500 to-cyan-500 text-white rounded-xl shadow-md transition hover:scale-105"><i class="fas fa-lightbulb mr-2"></i>Теория</button>
+                    <button onclick="showSection('problems')" class="flex items-center px-5 py-2.5 bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl shadow-md transition hover:scale-105"><i class="fas fa-brain mr-2"></i>Олимпиада</button>
+                    <button id="testNavBtn" onclick="showSection('test')" class="flex items-center px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white rounded-xl shadow-md transition hover:scale-105"><i class="fas fa-award mr-2"></i>Тест</button>
+                </nav>
+            </header>
+
+            <!-- 1. Theory Section -->
+            <div id="sectionTheory" class="hidden glass-card p-8 space-y-10 animate-fadeIn">
+                <div class="text-center">
+                    <h2 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">Алгоритм негіздері</h2>
+                    <div class="h-1.5 w-32 bg-indigo-500 mx-auto mt-4 rounded-full"></div>
+                </div>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Text Info -->
+                    <div class="space-y-6">
+                        <section class="bg-blue-50 p-6 rounded-3xl border-2 border-blue-100 shadow-sm">
+                            <h3 class="text-2xl font-bold text-blue-700 flex items-center mb-4">
+                                <span class="bg-blue-200 p-2 rounded-lg mr-3"><i class="fas fa-stream"></i></span>
+                                Сызықтық алгоритм
+                            </h3>
+                            <p class="text-gray-700 leading-relaxed">
+                                Алгоритм-берілген есепті шешудегі жасалатын әрекеттердің дәл және қарапайым етіп жазылуы. Алға қойған мақсатқа жетуде немесе берілген есепті шешуде орындаушыға біртіндеп қандай әрекеттер жасау кректігін дәл көрсететін нұсқауларды алгоритм дейміз.   
+	Алгоритмнің 3 түрі бар: сызықтық, тармақталған және циклдік. 
+	Сызықтық алгоритм —барлық әркеттер тізбекпен, бірінен соң бірі табиғи реттілікпен бір реттен орындалатын алгоритмдік құрылым. Сызықтық алгоритмде барлық бұйрықтар алгоритмде көрсетілгендей тізбектей орындалады.   
+                            </p>
+                            <div class="mt-4 text-sm font-mono bg-white p-3 rounded-xl border border-blue-200">
+                                <span class="text-blue-500"># Мысал:</span> Тіктөртбұрыш ауданын табу<br>
+                                1. a, b қабырғаларын енгізу<br>
+                                2. S = a * b есептеу<br>
+                                3. S мәнін экранға шығару
+                            </div>
+                        </section>
+
+                        <section class="bg-pink-50 p-6 rounded-3xl border-2 border-pink-100 shadow-sm">
+                            <h3 class="text-2xl font-bold text-pink-700 flex items-center mb-4">
+                                <span class="bg-pink-200 p-2 rounded-lg mr-3"><i class="fas fa-code-branch"></i></span>
+                                Тармақталған алгоритм
+                            </h3>
+                            <p class="text-gray-700 leading-relaxed">
+                               Егер алгоритм қадамдарының тізбектеле орындалуы қандай да бір шартқа тәуелді өзгеретін болса, онда мұндай алгоритмді тармақталған алгоритм дейміз.  Бұл алгоритмде орындалу бағыты белгілі бір шарттың орындалуына байланысты өзгереді. <code>if-else</code> құрылымы арқылы жүзеге асады. Шартты тексеру блогын блок-сызбада ромбымен таңбаланады. Егер шарт дұрыс болса, онда есепті шешу "иә" тармағы пайдаланады, ал оған кері жағдайда- "жоқ" тармағы пайдаланады. Тармақталу алгоритмі сөзбен берілгенде "егер", "онда" кілттік сөздері қолданылады. 
+                            </p>
+                            <div class="mt-4 text-sm font-mono bg-white p-3 rounded-xl border border-pink-200">
+                                <span class="text-pink-500"># Мысал:</span> Санның жұп/тақтығын анықтау<br>
+                                <span class="text-indigo-600">if</span> n % 2 == 0:<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;print("Жұп")<br>
+                                <span class="text-indigo-600">else</span>:<br>
+                                &nbsp;&nbsp;&nbsp;&nbsp;print("Тақ")
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- Flowchart Visualization -->
+                    <div class="bg-white p-6 rounded-3xl border-2 border-indigo-50/50 shadow-inner flex flex-col items-center">
+                        <h4 class="text-lg font-bold text-indigo-800 mb-6 uppercase tracking-wider">Сызықтық алгоритм блок-схемасы</h4>
+                        
+                        <svg width="280" height="420" viewBox="0 0 280 420">
+                            <!-- Definition markers -->
+                            <defs>
+                                <marker id="arrowhead" markerWidth="10" markerHeight="7" refX="0" refY="3.5" orient="auto">
+                                    <polygon points="0 0, 10 3.5, 0 7" fill="#6366F1" />
+                                </marker>
+                            </defs>
+
+                            <!-- Start Node -->
+                            <rect x="70" y="10" width="140" height="45" rx="22.5" class="flow-node stroke-indigo-500" />
+                            <text x="140" y="38" class="flow-text">Басы</text>
+                            
+                            <line x1="140" y1="55" x2="140" y2="85" class="flow-line" marker-end="url(#arrowhead)" />
+
+                            <!-- Input Node -->
+                            <polygon points="60,90 220,90 200,140 40,140" class="flow-node stroke-orange-400" />
+                            <text x="130" y="120" class="flow-text">Енгізу a, b</text>
+
+                            <line x1="140" y1="140" x2="140" y2="170" class="flow-line" marker-end="url(#arrowhead)" />
+
+                            <!-- Process Node -->
+                            <rect x="70" y="175" width="140" height="60" rx="8" class="flow-node stroke-blue-500" />
+                            <text x="140" y="210" class="flow-text">S = a * b</text>
+
+                            <line x1="140" y1="235" x2="140" y2="265" class="flow-line" marker-end="url(#arrowhead)" />
+
+                            <!-- Output Node -->
+                            <polygon points="60,270 220,270 200,320 40,320" class="flow-node stroke-emerald-500" />
+                            <text x="130" y="300" class="flow-text">Шығару S</text>
+
+                            <line x1="140" y1="320" x2="140" y2="350" class="flow-line" marker-end="url(#arrowhead)" />
+
+                            <!-- End Node -->
+                            <rect x="70" y="355" width="140" height="45" rx="22.5" class="flow-node stroke-red-400" />
+                            <text x="140" y="383" class="flow-text">Соңы</text>
+                        </svg>
+
+                        <div class="mt-6 text-xs text-gray-500 text-center px-4">
+                            <p><i class="fas fa-info-circle mr-1"></i> Блок-схемада әр пішіннің мағынасы бар: Сопақ - бастау/аяқтау, Параллелограмм - деректер, Тіктөртбұрыш - есептеу.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Problems Section -->
+            <div id="sectionProblems" class="hidden space-y-6">
+                <div class="flex flex-col md:flex-row gap-6">
+                    <!-- Left Sidebar (Problem Numbers) -->
+                    <div class="w-full md:w-1/4 glass-card p-6 h-fit border-t-4 border-purple-400">
+                        <h3 class="text-xl font-bold text-purple-700 mb-4 flex items-center">
+                            <i class="fas fa-list-ol mr-2"></i> Есептер
+                        </h3>
+                        <div id="problemGrid" class="grid-problem">
+                            <!-- JS will fill this -->
+                        </div>
+                        <div class="mt-8 p-4 bg-purple-50 rounded-xl text-xs text-purple-600 italic">
+                            Кез келген есепті таңдап, оны шығаруға кірісіңіз. Әр дұрыс есеп 10 ұпай!
+                        </div>
+                    </div>
+
+                    <!-- Right Main Area (Editor & Task) -->
+                    <div class="w-full md:w-3/4 glass-card p-8 min-h-[600px] border-t-4 border-pink-400">
+                        <div id="problemContent">
+                            <div class="text-center py-24 text-gray-400">
+                                <div class="bg-gray-100 inline-block p-6 rounded-full mb-6">
+                                    <i class="fas fa-code text-5xl text-gray-300"></i>
+                                </div>
+                                <h3 class="text-2xl font-bold text-gray-500">Бағдарламалау алаңы</h3>
+                                <p class="mt-2">Сол жақ мәзірден орындағыңыз келетін есепті таңдаңыз</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Test Section -->
+            <div id="sectionTest" class="hidden glass-card p-10 animate-fadeIn border-t-4 border-emerald-400">
+                <div id="testStart" class="max-w-2xl mx-auto text-center space-y-8">
+                    <div class="w-24 h-24 bg-emerald-100 rounded-full flex items-center justify-center mx-auto">
+                        <i class="fas fa-vial text-4xl text-emerald-600"></i>
+                    </div>
+                    <h2 class="text-3xl font-extrabold text-emerald-800">Қорытынды Тестілеу</h2>
+                    <p class="text-gray-600 text-lg leading-relaxed">
+                        Барлық теориялық білім мен есептерді меңгерген болсаңыз, тест тапсырып өз деңгейіңізді тексеріңіз. 20 сұрақ, әрқайсысы маңызды!
+                    </p>
+                    <button onclick="startTest()" class="w-full sm:w-auto btn-gradient px-12 py-4 rounded-2xl font-bold text-xl shadow-lg">Тестті бастау</button>
+                </div>
+                <div id="testArea" class="hidden max-w-2xl mx-auto">
+                    <div class="flex justify-between items-center mb-6">
+                        <span id="questionCounter" class="text-emerald-700 font-bold">Сұрақ: 1/20</span>
+                        <div id="testProgress" class="w-2/3 h-3 bg-emerald-100 rounded-full overflow-hidden">
+                            <div id="progressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div id="questionContainer" class="space-y-6">
+                        <!-- JS injected -->
+                    </div>
+                </div>
+                <div id="testResult" class="hidden text-center space-y-8">
+                    <h3 class="text-4xl font-extrabold text-indigo-800">Құттықтаймыз!</h3>
+                    <div class="relative inline-block">
+                        <svg class="w-48 h-48">
+                            <circle cx="96" cy="96" r="80" stroke="#E5E7EB" stroke-width="12" fill="none" />
+                            <circle id="scoreRing" cx="96" cy="96" r="80" stroke="#10B981" stroke-width="12" fill="none" stroke-dasharray="502" stroke-dashoffset="502" transform="rotate(-90 96 96)" class="transition-all duration-1000" />
+                        </svg>
+                        <div id="scoreDisplay" class="absolute inset-0 flex items-center justify-center text-4xl font-black text-indigo-600">0/20</div>
+                    </div>
+                    <div id="testFeedback" class="text-left space-y-4 max-h-[400px] overflow-y-auto p-6 border-2 border-indigo-100 rounded-3xl bg-white shadow-sm">
+                        <!-- Review here -->
+                    </div>
+                    <button onclick="location.reload()" class="bg-indigo-100 text-indigo-700 px-8 py-3 rounded-xl font-bold hover:bg-indigo-200">Қайта басынан бастау</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- AI/Help Modal -->
+    <div id="helpModal" class="fixed inset-0 bg-indigo-900/40 backdrop-blur-md hidden flex items-center justify-center z-50 p-6">
+        <div class="glass-card max-w-xl w-full p-10 relative border-4 border-pink-200">
+            <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-24 h-24 bg-white rounded-full flex items-center justify-center shadow-xl border-4 border-pink-400">
+                <i class="fas fa-robot text-4xl text-pink-500"></i>
+            </div>
+            <div class="mt-8 text-center">
+                <h3 class="text-2xl font-black text-pink-600 mb-2">AI КӨМЕКШІ</h3>
+                <p class="text-gray-600 mb-6 italic">Бағдарламаңда қателер бар сияқты. Келесі нұсқаны мұқият қарап, қайта орындап көр:</p>
+                <div class="bg-gray-800 text-left p-6 rounded-2xl overflow-x-auto mb-8 shadow-inner">
+                    <pre id="correctCodeDisplay" class="text-emerald-400 font-mono text-sm"></pre>
+                </div>
+                <button onclick="closeHelp()" class="w-full btn-gradient py-4 rounded-2xl font-bold text-lg shadow-lg uppercase tracking-widest">Қайта тапсыру</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Бұрынғы логика толық сақталған
+        let user = { name: '', score: 0, solvedProblems: [] };
+        let currentProblem = null;
+        let testScore = 0;
+        let currentQuestionIndex = 0;
+        let testHistory = [];
+
+        const problems = [
+            {
+                id: 1,
+                title: "Балық аулау",
+                text: "Айдын, Санжар және Асқар үшеуі балық аулауға барды. Балалар сәйкесінше саны k, l және m болатын балықтар аулады. Достар аулаған балықтарын тең бөліп алса, оларға неше балықтан тиеді? Неше балық қалады? Берілген есепке программа құрыңыз.",
+                inputs: ['k', 'l', 'm'],
+                code: `k=int(input("Айдын-?"))\nl=int(input("Санжар-?"))\nm=int(input("Асқар-?"))\ns=k+l+m\nprint(s//3)\nprint(s%3)`,
+                calc: (vals) => {
+                    let s = vals.reduce((a, b) => a + b, 0);
+                    return `${Math.floor(s/3)}\n${s%3}`;
+                }
+            },
+            {
+                id: 2,
+                title: "Миллиметрден километрге",
+                text: "Ұзындық L миллиметрде берілген. Берілген ұзындықты километр, метр, сантиметр және миллиметрде өрнектейтін программа құрыңыз.",
+                inputs: ['mm'],
+                code: `mm=int(input())\nkm=mm//1000000\nmm=mm%1000000\nm=mm//1000\nmm=mm%1000\ncm=mm//10\nmm=mm%10\nprint(km,'km',m,'m',cm,'cm',mm,'mm')`,
+                calc: (vals) => {
+                    let mm = vals[0];
+                    let km = Math.floor(mm / 1000000); mm %= 1000000;
+                    let m = Math.floor(mm / 1000); mm %= 1000;
+                    let cm = Math.floor(mm / 10); mm %= 10;
+                    return `${km} km ${m} m ${cm} cm ${mm} mm`;
+                }
+            },
+            {
+                id: 3,
+                title: "Цифрлар қосындысы",
+                text: "Екі таңбалы санның цифрларының қосындысы мен көбейтіндісін табатын программа құрыңыз.",
+                inputs: ['n'],
+                code: `n = int(input("n-?"))\nn1=n//10\nn2=n%10\nprint("қосынды=", n1+n2)\nprint("көбейтінді=", n1*n2)`,
+                calc: (vals) => {
+                    let n = vals[0];
+                    let n1 = Math.floor(n/10); let n2 = n%10;
+                    return `қосынды=${n1+n2}\nкөбейтінді=${n1*n2}`;
+                }
+            },
+            {
+                id: 4,
+                title: "Үш таңбалы сан",
+                text: "Үштаңбалы санның цифрларының қосындысы мен көбейтіндісін табатын программа құрыңыз.",
+                inputs: ['n'],
+                code: `n = int(input("n-?"))\nn1=n//100\nn2=n//10%10\nn3=n%10\nprint("Цифрларының қосындысы=",n1+n2+n3)\nprint("Цифрларының көбейтіндісі=",n1*n2*n3)`,
+                calc: (vals) => {
+                    let n = vals[0];
+                    let n1 = Math.floor(n/100); let n2 = Math.floor(n/10)%10; let n3 = n%10;
+                    return `Цифрларының қосындысы=${n1+n2+n3}\nЦифрларының көбейтіндісі=${n1*n2*n3}`;
+                }
+            },
+            {
+                id: 5,
+                title: "Кірпіш көлемі",
+                text: "Кірпіштің a, b, с өлшемдері берілген. Осы кірпіштің көлемінің 1/2 бөлігін 1/3 бөлігіне қосатын программа құрыңыз.Кірпіштің көлемін анықтау формуласы: V=a*b*c",
+                inputs: ['a', 'b', 'c'],
+                code: `a = int(input("а-?"))\nb = int(input("b-?"))\nc = int(input("c-?"))\nv = a*b*c\nprint(v/2 + v/3)`,
+                calc: (vals) => {
+                    let v = vals[0] * vals[1] * vals[2];
+                    return (v/2 + v/3).toString();
+                }
+            },
+            {
+                id: 6,
+                title: "Мата бағасы",
+                text: "Мектеп көркем еңбек сабағына 12 м мата сатып алды.Шыт пен жібек матаға 2340 теңге төледі. 1 метрінің бағасы 420теңге тұратын жібек матадан 3 метр сатып алынды. Шыт матаның 1 метрі қанша теңге тұрады?  Сатып алынған маталардың жалпы ұзындығы -l. Барлык жұмсалған акша-s. 1 м жібектің бағасы -m, сатып алынған жібектің ұзындығы-n.",
+                inputs: ['t', 's', 'm', 'n'],
+                code: `t=int(input("Жалпы узындыгы="))\ns=int(input("Жумсалган акша="))\nm=int(input("1 метр жибектин бaгасы="))\nn=int(input("Жибектин узындыгы="))\nk=(s-(m*n))/(t-n)\nprint("Шыт матаннын 1мeтpi=",k)`,
+                calc: (vals) => {
+                    let k = (vals[1] - (vals[2] * vals[3])) / (vals[0] - vals[3]);
+                    return `Шыт матаннын 1мeтpi=${k.toFixed(1)}`;
+                }
+            },
+            {
+                id: 7,
+                title: "Цифрлар (жүздік, бірлік)",
+                text: "Төрт таңбалы санның екінші (жүздігі) және төртінші орында (бірлігі) тұрған цифрларының қосындысын табатын программа құрыңыз.",
+                inputs: ['n'],
+                code: `n = int(input("n-?"))\nn2=n//100%10\nn4=n%10\nprint(n2+n4)`,
+                calc: (vals) => (Math.floor(vals[0]/100)%10 + vals[0]%10).toString()
+            },
+            {
+                id: 8,
+                title: "Сандар",
+                text: "Бес таңбалы санның алғашқы екі цифрынан құралған сан мен соңғы үш цифрынан құралған санның қосындысын табатын программа құрыңыз.",
+                inputs: ['n'],
+                code: `n = int(input("n-?"))\nn1=n//1000\nn2=n%1000\nprint(n1+n2)`,
+                calc: (vals) => (Math.floor(vals[0]/1000) + vals[0]%1000).toString()
+            },
+            {
+                id: 9,
+                title: "Бидай экспорт",
+                text: "Қазақстан бидайды экспорттаудан әлемдегі үздік ондыққа кіреді. Бидайға кезекте тұрған m килограмм бидай экспортқа дайындалды. Осы бидайды тонна, центнер және килограммен өрнектейтін программа құрыңыз.",
+                inputs: ['kg'],
+                code: `kg=int(input("кг енг1з="))\nt=kg//1000\nkg=kg%1000\nc=kg//100\nkg=kg%100\nprint(t,"tonna",c,"centner",kg,"kg")`,
+                calc: (vals) => {
+                    let kg = vals[0];
+                    let t = Math.floor(kg/1000); kg %= 1000;
+                    let c = Math.floor(kg/100); kg %= 100;
+                    return `${t} tonna ${c} centner ${kg} kg`;
+                }
+            },
+            {
+                id: 10,
+                title: "Арақашықтық",
+                text: "х сандар  осінде х1 және х2 нүктелері берілген. Осы нүктелер арасындағы арақашықтықты табатын программа құрыңыз.",
+                inputs: ['x1', 'x2'],
+                code: `x1,x2=map(int,input("x1,x2=?").split())\ns=abs(x1-x2)\nprint(s)`,
+                calc: (vals) => Math.abs(vals[0] - vals[1]).toString()
+            },
+            {
+                id: 11,
+                title: "Кірпіш тасу",
+                text: "Марат пен Еркін ауладағы кірпіштерді тасыды. Марат P кірпіш, Еркін оған қарағанда  К кірпіш кем тасыған болса, екі бала барлығы неше кірпіш тасыған. Есепке программа құрыңыз.",
+                inputs: ['p', 'k'],
+                code: `p,k=map(int,input().split())\ns=p+(p-k)\nprint(s)`,
+                calc: (vals) => (vals[0] + (vals[0] - vals[1])).toString()
+            },
+            {
+                id: 12,
+                title: "Сатып алу",
+                text: "Әселдің  а  тенге акшасы бар.  Бір өшіргіштің  құны к-га және 6ip қаламсаптың құны с-га тең. Әсел қолындағы барлык ақшасына қанша  өшіргіш немесе канша қаламсап сатып алады? Есепке прогамма құрыңыз.",
+                inputs: ['a', 'k', 'c'],
+                code: `a,k,c=map(int,input().split())\nprint(a//k,a//c)`,
+                calc: (vals) => `${Math.floor(vals[0]/vals[1])} ${Math.floor(vals[0]/vals[2])}`
+            },
+            {
+                id: 13,
+                title: "2-нің дәрежесі",
+                text: "Математикада 2n дәрежесінің  соңғы цифрын табуға арналған есеп бар. Мысалы, 28 дәрежесінің соңғы цифры 6-га тең. Бipaқ есептің орындаудың  киындығы  санының шeri өте үлкен. Есептің математикалык шешімі  оңай.    2 санының дәрежелерінің  соңғы цифры белгілі  заңдылықпен қайталанып отырады. Осы заңдылықты ескере отырып, таңдау алгоритмін  қолданып, есептің программа кодын жазыңыз.",
+                inputs: ['n'],
+                code: `a=int(input())\na=a%4\nif a==1:\n    print(2)\nelif a==2:\n    print(4)\nelif a==3:\n    print(8)\nelif a==0:\n    print(6)`,
+                calc: (vals) => {
+                    let r = vals[0] % 4;
+                    if(r == 1) return "2";
+                    if(r == 2) return "4";
+                    if(r == 3) return "8";
+                    return "6";
+                }
+            },
+            {
+                id: 14,
+                title: "Температура",
+                text: " Күн райы туралы. Қазақстанның солтүстік, шығыс, оңтүстік, батыс және орталық  өңірлердегі  қыс кезіндегі  6ip күндік  күн райы жайлы деректер берілген. Осы деректерді  пайдаланып, еліміздің өңірлеріндегі  тіркелген ең суык температура мен ең жылы температураның айырмашылығының модулін  табатын программа  құрыңыз.",
+                inputs: ['a', 'b', 'c', 'd', 'e'],
+                code: `a=int(input())\nb=int(input())\nc=int(input())\nd=int(input())\ne=int(input())\nmx=max(a,b,c,d,e)\nmn=min(a,b,c,d,e)\nprint(abs(mn-mx))`,
+                calc: (vals) => Math.abs(Math.max(...vals) - Math.min(...vals)).toString()
+            },
+            {
+                id: 15,
+                title: "Үшбұрышты ",
+                text: "Үшбұрыштың   а, b, с кабырғалары берілген. Осы үшбұрышты тікбұрышты үшбұрыш деп атауға бола ма? Егер үшбұрыш тікбұрышты болса - 1, немесе нәтиже ретінде экранга 0 саны шығатын программа жазыңыз",
+                inputs: ['a', 'b', 'c'],
+                code: `a,b,c=map(int,input().split())\nif a**2==b**2+c**2 or b**2==a**2+c**2 or c**2==a**2+b**2:\n    print(1)\nelse:\n    print(0)`,
+                calc: (vals) => {
+                    let [a,b,c] = vals.sort((x,y)=>x-y);
+                    return (a*a + b*b === c*c) ? "1" : "0";
+                }
+            }
+        ];
+
+        const testQuestions = [
+            { q: "Сызықтық алгоритм дегеніміз не?", a: ["Іс-әрекеттердің рет-ретімен орындалуы", "Шартқа байланысты таңдау", "Бірнеше рет қайталану"], c: 0 },
+            { q: "Python-да бүтін бөліндіні (//) қалай атайды?", a: ["Жай бөлу", "Бүтін бөлінді", "Қалдық"], c: 1 },
+            { q: "Тармақталған алгоритмде қай оператор қолданылады?", a: ["for", "while", "if"], c: 2 },
+            { q: "Блок-схемада параллелограмм нені білдіреді?", a: ["Басы", "Енгізу/Шығару", "Процесс"], c: 1 },
+            { q: "abs(x) функциясы нені есептейді?", a: ["Түбірді", "Дәрежені", "Модульді"], c: 2 },
+            { q: "Python-да қалдықты табу операторы?", a: ["%", "//", "**"], c: 0 },
+            { q: "input() функциясы мәліметті қандай типте қабылдайды?", a: ["Бүтін сан", "Мәтін (string)", "Логикалық"], c: 1 },
+            { q: "max(10, 20, 5) нәтижесі?", a: ["10", "20", "5"], c: 1 },
+            { q: "2**3 өрнегінің мәні?", a: ["6", "9", "8"], c: 2 },
+            { q: "print() командасы не істейді?", a: ["Сақтайды", "Экранға шығарады", "Енгізеді"], c: 1 },
+            { q: "Алгоритмнің неше түрі бар?", a: ["2", "3", "4"], c: 1 },
+            { q: "Блок-схемада ромб нені білдіреді?", a: ["Шартты тексеру", "Шығару", "Басы"], c: 0 },
+            { q: "int() функциясы не үшін керек?", a: ["Санға айналдыру", "Шығару", "Санды жою"], c: 0 },
+            { q: "Тармақталған алгоритм құрылымы?", a: ["if-else", "for-in", "while-do"], c: 0 },
+            { q: "Алгоритмнің қасиеті?", a: ["Үзіктілік", "Түссіздік", "Тұйықтық"], c: 0 },
+            { q: "a = 5; a = a + 2. 'a' нешеге тең?", a: ["5", "2", "7"], c: 2 },
+            { q: "Циклдік алгоритм дегеніміз не?", a: ["Қайталанатын", "Бір рет қана", "Тармақталатын"], c: 0 },
+            { q: "Python авторы кім?", a: ["Гвидо ван Россум", "Билл Гейтс", "Стив Джобс"], c: 0 },
+            { q: "and операторының мағынасы?", a: ["немесе", "және", "емес"], c: 1 },
+            { q: "float() қандай тип?", a: ["Бүтін", "Нақты", "Логикалық"], c: 1 }
+        ];
+
+        function startApp() {
+            const nameInput = document.getElementById('userName').value.trim();
+            if (!nameInput) return alert('Өтінемін, аты-жөніңізді жазыңыз!');
+            user.name = nameInput;
+            document.getElementById('welcomeScreen').classList.add('hidden');
+            document.getElementById('mainDashboard').classList.remove('hidden');
+            document.getElementById('displayUserName').innerText = `Оқушы: ${user.name}`;
+            showSection('theory');
+            renderProblemGrid();
+        }
+
+        function showSection(name) {
+            ['sectionTheory', 'sectionProblems', 'sectionTest'].forEach(id => document.getElementById(id).classList.add('hidden'));
+            document.getElementById('section' + name.charAt(0).toUpperCase() + name.slice(1)).classList.remove('hidden');
+        }
+
+        function renderProblemGrid() {
+            const grid = document.getElementById('problemGrid');
+            grid.innerHTML = '';
+            problems.forEach(p => {
+                const cell = document.createElement('div');
+                cell.className = `problem-cell ${user.solvedProblems.includes(p.id) ? 'solved' : ''}`;
+                cell.innerText = p.id;
+                cell.onclick = () => selectProblem(p.id);
+                grid.appendChild(cell);
+            });
+        }
+
+        function selectProblem(id) {
+            currentProblem = problems.find(p => p.id === id);
+            const container = document.getElementById('problemContent');
+            document.querySelectorAll('.problem-cell').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.problem-cell')[id-1].classList.add('active');
+
+            container.innerHTML = `
+                <div class="space-y-6 animate-fadeIn">
+                    <div class="flex justify-between items-start">
+                        <h3 class="text-3xl font-black text-indigo-800">№${currentProblem.id}: ${currentProblem.title}</h3>
+                        <span class="px-4 py-1 bg-indigo-100 text-indigo-700 rounded-full font-bold">10 ҰПАЙ</span>
+                    </div>
+                    <div class="p-6 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-3xl text-gray-700 leading-relaxed italic border-l-8 border-indigo-400 shadow-sm">
+                        ${currentProblem.text}
+                    </div>
+                    
+                    <div class="space-y-3">
+                        <label class="block font-bold text-indigo-600 uppercase tracking-widest text-sm"><i class="fas fa-terminal mr-2"></i> Бағдарлама коды:</label>
+                        <textarea id="codeInput" class="code-input w-full h-48 p-5 rounded-2xl outline-none focus:ring-4 focus:ring-indigo-100 transition-all border-2 border-gray-100" placeholder="Кодты осында жазыңыз..."></textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 bg-gray-50 p-6 rounded-2xl border-2 border-dashed border-gray-200">
+                        ${currentProblem.inputs.map(inp => `
+                            <div>
+                                <label class="text-xs text-gray-500 font-bold uppercase block mb-1">${inp} мәні:</label>
+                                <input type="number" class="problem-val-input w-full p-3 border-2 border-white rounded-xl shadow-sm focus:border-indigo-300 outline-none" data-key="${inp}">
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="flex gap-4 pt-4">
+                        <button onclick="checkCode()" class="flex-1 btn-gradient py-4 rounded-2xl font-bold text-lg shadow-xl"><i class="fas fa-play mr-2"></i> КОДТЫ ІСКЕ ҚОСУ</button>
+                    </div>
+
+                    <div id="outputArea" class="hidden p-6 rounded-3xl font-mono text-lg border-4 shadow-inner"></div>
+                    
+                    <div id="nextProblemBtn" class="hidden animate-bounce">
+                         <button onclick="goToNextProblem()" class="w-full bg-emerald-500 text-white py-4 rounded-2xl font-bold text-lg hover:bg-emerald-600 shadow-lg border-b-4 border-emerald-700">КЕЛЕСІ ЕСЕП <i class="fas fa-chevron-right ml-2"></i></button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkCode() {
+            const inputCode = document.getElementById('codeInput').value.replace(/\s+/g, '').toLowerCase();
+            const originalCode = currentProblem.code.replace(/\s+/g, '').toLowerCase();
+            
+            if (inputCode === originalCode) {
+                const inputs = Array.from(document.querySelectorAll('.problem-val-input')).map(i => parseInt(i.value) || 0);
+                const result = currentProblem.calc(inputs);
+                const output = document.getElementById('outputArea');
+                output.className = "p-6 rounded-3xl font-mono text-lg border-4 correct-bg block text-emerald-800 border-emerald-200";
+                output.innerHTML = `<div class="text-sm font-bold uppercase mb-2">Нәтиже:</div>${result.replace(/\n/g, '<br>')}`;
+                
+                if(!user.solvedProblems.includes(currentProblem.id)) {
+                    user.score += 10;
+                    user.solvedProblems.push(currentProblem.id);
+                    document.getElementById('userScore').innerText = user.score;
+                    renderProblemGrid();
+                }
+                document.getElementById('nextProblemBtn').classList.remove('hidden');
+            } else {
+                showHelp();
+            }
+        }
+
+        function showHelp() {
+            document.getElementById('correctCodeDisplay').innerText = currentProblem.code;
+            document.getElementById('helpModal').classList.remove('hidden');
+        }
+
+        function closeHelp() { document.getElementById('helpModal').classList.add('hidden'); }
+
+        function goToNextProblem() {
+            if(currentProblem.id < 15) selectProblem(currentProblem.id + 1);
+            else { alert("Керемет! Барлық есептерді аяқтадыңыз."); showSection('test'); }
+        }
+
+        function startTest() {
+            document.getElementById('testStart').classList.add('hidden');
+            document.getElementById('testArea').classList.remove('hidden');
+            currentQuestionIndex = 0; testScore = 0; testHistory = [];
+            showQuestion();
+        }
+
+        function showQuestion() {
+            const q = testQuestions[currentQuestionIndex];
+            const container = document.getElementById('questionContainer');
+            document.getElementById('questionCounter').innerText = `Сұрақ: ${currentQuestionIndex + 1}/${testQuestions.length}`;
+            document.getElementById('progressBar').style.width = `${(currentQuestionIndex / testQuestions.length) * 100}%`;
+
+            container.innerHTML = `
+                <div class="animate-fadeIn">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-8 leading-tight">${q.q}</h3>
+                    <div class="space-y-4">
+                        ${q.a.map((ans, i) => `
+                            <button onclick="handleAnswer(${i})" class="w-full text-left p-5 rounded-2xl border-2 border-gray-100 hover:border-indigo-400 hover:bg-indigo-50 hover:shadow-md transition-all font-semibold text-gray-700">
+                                <span class="inline-block w-8 h-8 rounded-full bg-indigo-100 text-indigo-600 text-center leading-8 mr-3 font-bold">${String.fromCharCode(65+i)}</span>
+                                ${ans}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleAnswer(idx) {
+            const q = testQuestions[currentQuestionIndex];
+            const isCorrect = idx === q.c;
+            if(isCorrect) testScore++;
+            testHistory.push({ question: q.q, userAnswer: q.a[idx], correctAnswer: q.a[q.c], status: isCorrect });
+            currentQuestionIndex++;
+            if(currentQuestionIndex < testQuestions.length) showQuestion();
+            else showTestResults();
+        }
+
+        function showTestResults() {
+            document.getElementById('testArea').classList.add('hidden');
+            document.getElementById('testResult').classList.remove('hidden');
+            document.getElementById('scoreDisplay').innerText = `${testScore}/20`;
+            
+            const ring = document.getElementById('scoreRing');
+            const offset = 502 - (testScore / 20 * 502);
+            ring.style.strokeDashoffset = offset;
+
+            const feedback = document.getElementById('testFeedback');
+            feedback.innerHTML = testHistory.map(h => `
+                <div class="p-4 rounded-2xl border-b last:border-0 ${h.status ? 'bg-emerald-50/30' : 'bg-red-50/30'}">
+                    <p class="font-bold text-gray-800 mb-1">${h.question}</p>
+                    <div class="flex items-center text-sm">
+                        <span class="${h.status ? 'text-emerald-600' : 'text-red-600'} font-bold mr-2">${h.status ? '✓ Дұрыс' : '✗ Қате'}</span>
+                        <span class="text-gray-500">Жауап: ${h.userAnswer}</span>
+                    </div>
+                    ${!h.status ? `<p class="text-xs font-bold text-emerald-600 mt-1 italic">Дұрыс жауабы: ${h.correctAnswer}</p>` : ''}
+                </div>
+            `).join('');
+        }
+    </script>
+</body>
+</html>
